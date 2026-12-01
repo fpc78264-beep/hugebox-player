@@ -4,66 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Video Player</title>
-    <!-- Telegram Web App script -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <!-- HLS.js library to play .m3u8 streams -->
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body, html {
-            width: 100%;
-            height: 100%;
-            background-color: #000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
+            width: 100%; height: 100%; background-color: #000;
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
         }
-        video {
-            width: 100%;
-            max-height: 100vh;
-            outline: none;
-        }
+        video { width: 100%; max-height: 100vh; outline: none; }
     </style>
 </head>
 <body>
-
     <video id="video" controls autoplay playsinline></video>
-
     <script>
-        // Expand the Telegram Web App to full height
         if (window.Telegram && window.Telegram.WebApp) {
             window.Telegram.WebApp.ready();
             window.Telegram.WebApp.expand();
         }
 
-        // Get stream URL from query parameter: ?url=https://...
-        const urlParams = new URLSearchParams(window.location.search);
-        const videoSrc = urlParams.get('url');
-
+        const videoSrc = new URLSearchParams(window.location.search).get('url');
         const video = document.getElementById('video');
 
         if (videoSrc) {
-            if (Hls.isSupported()) {
-                const hls = new Hls({
-                    enableWorker: true,
-                    lowLatencyMode: true,
-                });
+            const isM3u8 = videoSrc.toLowerCase().includes('.m3u8');
+            if (isM3u8 && Hls.isSupported()) {
+                const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
                 hls.loadSource(videoSrc);
                 hls.attachMedia(video);
-                hls.on(Hls.Events.MANIFEST_PARSED, function () {
-                    video.play().catch(() => {});
-                });
-            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                // Native Safari / iOS support
+                hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+            } else {
+                // Plays direct .mp4 links (TeraBox) and native HLS on iOS/Safari
                 video.src = videoSrc;
-                video.addEventListener('loadedmetadata', function () {
-                    video.play().catch(() => {});
-                });
+                video.addEventListener('loadedmetadata', () => video.play().catch(() => {}));
             }
         }
     </script>
